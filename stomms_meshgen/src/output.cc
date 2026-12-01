@@ -38,12 +38,10 @@ StommsOutput::StommsOutput(const StommsMesh& m, const GridFieldData& gridData):m
   // Don't need it unless we are debugging.
   // readAdiosFile();
   
-  // Step 8: If tokamak write tomms output files. For now (testing), 
-  // just using numPlane = 1 to check it its a tokamak mesh. In future,
-  // either take in a flag and check the reactor type.
-  if (geometricPlanes.size() == 1)
-    TommsOutput tommsOutput(mesh); 
-  
+  // Step 8: Im case of TOMMS, write legacy output files.
+  // Function will be activated only with a flag.
+  writeTommsLegacyOutputFiles();
+   
 }
 
 // Destructor
@@ -536,4 +534,35 @@ void StommsOutput::writeSplinesDataToGrid(adios2::IO& io, adios2::Engine& writer
   std::vector <double> currentSplineCoefficients = gridFieldData.getCurrentSplineCoefficients();
   varName = name + "poloidalCurrentSplineCoefficients";
   writeAdios2MultiDimArray(io, writer, currentSplineCoefficients, arrayShape, varName);
+}
+
+void StommsOutput::writeTommsLegacyOutputFiles()
+{
+#ifdef ENABLE_TOMMS_LEGACY_OUTPUT
+  // Step 1: In case of tokamak, write tomms output files if the flag is enabled. 
+  // For now (testing), just using numPlane = 1 to check it its a tokamak mesh. 
+  // In future, check the reactor type.
+  if (geometricPlanes.size() != 1)
+    return;
+  else if (geometricPlanes.size() == 1)
+  {
+    // Step 2: Exit with an error message if number of xpoints are more than 2.
+    const std::vector <Vertex>& xPoints = geometricPlanes[0].getXPointsOnPlane();
+    if (xPoints.size() > 2)
+    {
+      std::cout << "============  Writing TOMMS Legacy Mesh Output Files (.node, .ele, .flx.aif) Failed ============\n";
+      std::cout << "Supports domain with a maximum of 2 xPoints. This model has " << xPoints.size() << " xPoints.\n";
+      std::cout << "No new feature will be added to these output files. Please transition to using\n"; 
+      std::cout << "Adios2 (stommsMesh.bp) for using API based reader in XGC.\n";
+      exit(1);
+    }    
+
+    // Step 3: Else write tomms output with a message that it is only here for back compatibility.
+    std::cout << "============  Writing TOMMS Legacy Mesh Output Files (.node, .ele, .flx.aif) ============\n";
+    std::cout << "This option is only provided for back compatibility and transitional purposes.\n";
+    std::cout << "No new feature will be added to these output files. Please transition to using\n"; 
+    std::cout << "Adios2 (stommsMesh.bp) for using API based reader in XGC.\n";
+    TommsOutput tommsOutput(mesh);
+  }
+#endif
 }
