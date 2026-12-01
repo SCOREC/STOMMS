@@ -114,15 +114,23 @@ class TommsOutput{
     void writeFluxEdgeToMapReversed(const int& fluxIndex, const pGEdge& ge, bool skipFirstVertex, bool skipLastVertex);
     void writeNonSepFluxCurves(const int& fluxIndex);
     void writeSepFluxCurves(const int& fluxIndex);
-    void writeInnerSep(const int& fluxIndex);
-    void writeOuterSep(const int& fluxIndex);
+    void writeInnerSep(const int& fluxIndex, pGVertex xpt);
+    void writeOuterSep(const int& fluxIndex, pGVertex xpt);
     void writeCurvesToFile();
+    void insertPsiCurve(int region, const Flux& curve);
+    int getPrivateRegionId(pGEdge ge);
+    bool isSeparatrixLeg(const pGEdge& ge);
+    bool isEdgeDirectionTowardsXPoint(const pGEdge& ge, const pGVertex xPoint);
+    std::vector <pGEdge> getEdgesOnSeparatrixLeg(const pGEdge& ge, bool dirTowardsXpoint);
+    enum Region {CORE, SEP0, BETWEEN_SEPS, SEP1, SOL_LFS, SOL_HFS, PVT0, PVT1, NUM_REGIONS};
+    std::map <double, std::vector <Flux>> regionCurves[NUM_REGIONS];
+
     /**
      * Function to set model curves to the specific physics region. It sorts curves according to 
      * psi values in each physics region and set them in a vector specific to that physics region.
      */ 
     void setFluxCurvesOnPhysicsRegions(); 
-
+    
     /**
      * Given the tags of model faces on the specific region, this functions adds all the flux curves (sorted by psi) 
      * bounding these model faces to the curves vector.
@@ -144,7 +152,9 @@ class TommsOutput{
      * for flux curves in private region 1 and move such curves to sol region.
      * I don't like this different ordering at two places but have to do it to match old TOMMS logic. 
      */ 
-    void updateFluxOrdering();
+     void setFluxCurvesOrder();
+
+
     /**
      * Function to check if a mesh vertex is classified on the wall curve or not.
      * @param v: mesh vertex to be checked.
@@ -168,6 +178,5 @@ class TommsOutput{
 
     bool sameXPoint(const Flux& flux1, const Flux& flux2);
 };
-
 
 #endif

@@ -111,6 +111,13 @@ else()
   target_link_libraries(stommsLib PUBLIC PkgConfig::netcdf-cxx4) 
 endif()
 
+# Option to enable TOMMS legacy output files. 
+option(ENABLE_TOMMS_LEGACY_OUTPUT "Write TOMMS legacy output files (.node, .ele, .flx)" OFF)
+message(STATUS "TOMMS Legacy Mesh Output Files Option: ${ENABLE_TOMMS_LEGACY_OUTPUT}")
+if (ENABLE_TOMMS_LEGACY_OUTPUT)
+  target_compile_definitions(stommsLib PRIVATE ENABLE_TOMMS_LEGACY_OUTPUT)
+endif()
+
 # Finally add executable
 add_executable(stomms_meshgen src/main.cc)
 target_link_libraries(stomms_meshgen PRIVATE stommsLib)
