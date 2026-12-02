@@ -44,6 +44,27 @@ class TommsOutput{
     FILE* fluxFile;
 
     /**
+     * Region class to define the physics regions as defined in TOMMS output files.
+     * Copies these regions types from TOMMS to match outputs.
+     */ 
+    enum class Region {
+      Core,
+      SepInner,
+      BetweenSeps,
+      SepOuter,
+      LowFieldSide,
+      HighFieldSide,
+      Private0,
+      Private1
+    };
+
+    // A map between regions and another map (between psi and flux curves).
+    // Need this for flux curves sorting.
+    std::map <Region, std::map <double, std::vector <Flux>>> regionCurves;
+    
+    // Member Functions.
+
+    /**
      * High level function to write the mesh data to the nodes file.
      */ 
     void writeNodeFile();
@@ -88,8 +109,8 @@ class TommsOutput{
     void writeElementsFile();
 
     /**
-     *  Function to write flux curves information to the file. It includes physics information
-     *  such as number of xpoints, separatrices indices etc.
+     *  Function to write flux curves information to the file. It includes physics 
+     *  information such as number of xpoints, separatrices indices etc.
      *  Check last paragraph of this link for the details:
      *  https://github.com/SCOREC/Fusion_Public/wiki/File-Format-of-XGC-Mesh-Files for 
      */
@@ -104,26 +125,91 @@ class TommsOutput{
 
     /**
      * Function to write number of flux curves in each region to the flux file.
-     * If number of curves in that region == 0, just write -1 to file for that region.
+     * If number of curves in that region == 0, just write 0 to file for that region.
      */ 
     void writeFluxNumbersInRegionsToFile();
+
+    /**
+     * Function to write the indices of the separatrix curves to the file.
+     * Supports maximum of two separatrices. Set -1 if separatrix doesn't exist.
+     * Forexample, if we have 1 separatrix, first set its index, and then -1 for second one.
+     */ 
     void writeSepIndicesToFile();
-    void writeMagneticAxisToMap();
-    void writeFluxEdgeToMap(const int& fluxIndex, const pGEdge& ge, bool reverseOrder, bool skipFirstVertex, bool skipLastVertex);
-    void writeFluxEdgeToMapOrdered(const int& fluxIndex, const pGEdge& ge, bool skipFirstVertex, bool skipLastVertex);
-    void writeFluxEdgeToMapReversed(const int& fluxIndex, const pGEdge& ge, bool skipFirstVertex, bool skipLastVertex);
-    void writeNonSepFluxCurves(const int& fluxIndex);
-    void writeSepFluxCurves(const int& fluxIndex);
-    void writeInnerSep(const int& fluxIndex, pGVertex xpt);
-    void writeOuterSep(const int& fluxIndex, pGVertex xpt);
+
+    /**
+     * Function to write flux curve information to the flux file. It contains two pieces of
+     * information. First number of the mesh vertices on each flux curve, and then secondly
+     * the list of meesh vertex indices on each flux curve.
+     */ 
     void writeCurvesToFile();
-    void insertPsiCurve(int region, const Flux& curve);
-    int getPrivateRegionId(pGEdge ge);
-    bool isSeparatrixLeg(const pGEdge& ge);
-    bool isEdgeDirectionTowardsXPoint(const pGEdge& ge, const pGVertex xPoint);
-    std::vector <pGEdge> getEdgesOnSeparatrixLeg(const pGEdge& ge, bool dirTowardsXpoint);
-    enum Region {CORE, SEP0, BETWEEN_SEPS, SEP1, SOL_LFS, SOL_HFS, PVT0, PVT1, NUM_REGIONS};
-    std::map <double, std::vector <Flux>> regionCurves[NUM_REGIONS];
+
+    /** 
+     * Function to write magnetic axis mesh vertex to the map. It's basically key = 0 and is 
+     * the first element in the map, and has single mesh vertex (vector.size() ==1). 
+     */ 
+    void writeMagneticAxisToMap();
+
+    /**
+     * Function to write non separatrix (closed and open) flux curves to the map.
+     * @param fluxIndex: the index of the flux curve in the sorted flux curves list
+     *                   that needs to be written in the map.
+     */ 
+    void writeNonSepFluxCurves(const int& fluxIndex);
+
+    /**
+     * Function to write separatrix flux curves to the map.
+     * @param fluxIndex: the index of the flux curve in the sorted flux curves list
+     *                   that needs to be written in the map.
+     */ 
+    void writeSepFluxCurves(const int& fluxIndex);
+
+    /**
+     * Function to write mesh vertices on the inner separatrix curve (2 legs and 1 closed loop) to the map.
+     * @param fluxIndex: the index of the flux curve in the sorted flux curves list.
+     * @param xPt: model vertex classified on the xPoint.
+     */ 
+    void writeInnerSep(const int& fluxIndex, pGVertex xpt);
+
+    /**
+     * Function to write mesh vertices on the outer separatrix curve (4 legs) to the map.
+     * @param fluxIndex: the index of the flux curve in the sorted flux curves list.
+     * @param xPt: model vertex classified on the xPoint.
+     */ 
+    void writeOuterSep(const int& fluxIndex, pGVertex xpt);
+
+    /**
+     * Given the flux index of the curve in the sorted flux list and model edge ge, push mesh vertices on the model 
+     * edge to a vector stored for key fluxIndex + 1 in the map.
+     * @param fluxIndex: the index of the flux curve in the sorted flux curves list. Since map has magnetic axis too
+     *                   which wasn't in sorted flux curves, the key in the map is fluxIndex+1.
+     * @param ge: mesh vertices on the model edge ge are pushed to the vector for keu fluxIndex+1 in the map.
+     * @param reverseOrder: if true, the order of mesh vertices on the model edge is flipped.
+     * @param skipFirstVertex: if true, mesh vertex classified on the starting model vertex of edge ge is skipped.
+     * @param skipLastVertex: if true, mesh vertex classified on the ending model vertex of edge ge is skipped.
+     */ 
+    void writeFluxEdgeToMap(const int& fluxIndex, const pGEdge& ge, bool reverseOrder, bool skipFirstVertex, bool skipLastVertex);
+
+    /**
+     * Given the flux index of the curve in the sorted flux list, write mesh vertices on the flux curve to a vector in an order
+     * they are classified on the model edge ge.
+     * @param fluxIndex: the index of the flux curve in the sorted flux curves list. Since map has magnetic axis too
+     *                   which wasn't in sorted flux curves, the key in the map is fluxIndex+1.
+     * @param ge: mesh vertices on the model edge ge are pushed to the vector for keu fluxIndex+1 in the map.
+     * @param skipFirstVertex: if true, mesh vertex classified on the starting model vertex of edge ge is skipped.
+     * @param skipLastVertex: if true, mesh vertex classified on the ending model vertex of edge ge is skipped.
+     */ 
+    void writeFluxEdgeToMapOrdered(const int& fluxIndex, const pGEdge& ge, bool skipFirstVertex, bool skipLastVertex);
+
+    /**
+     * Given the flux index of the curve in the sorted flux list, write mesh vertices on the flux curve to a vector in a reverse 
+     * order they are classified on the model edge ge.
+     * @param fluxIndex: the index of the flux curve in the sorted flux curves list. Since map has magnetic axis too
+     *                   which wasn't in sorted flux curves, the key in the map is fluxIndex+1.
+     * @param ge: mesh vertices on the model edge ge are pushed to the vector for keu fluxIndex+1 in the map.
+     * @param skipFirstVertex: if true, mesh vertex classified on the starting model vertex of edge ge is skipped.
+     * @param skipLastVertex: if true, mesh vertex classified on the ending model vertex of edge ge is skipped.
+     */ 
+    void writeFluxEdgeToMapReversed(const int& fluxIndex, const pGEdge& ge, bool skipFirstVertex, bool skipLastVertex);
 
     /**
      * Function to set model curves to the specific physics region. It sorts curves according to 
@@ -152,8 +238,14 @@ class TommsOutput{
      * for flux curves in private region 1 and move such curves to sol region.
      * I don't like this different ordering at two places but have to do it to match old TOMMS logic. 
      */ 
-     void setFluxCurvesOrder();
+     void updateFluxCurvesOrder();
 
+     /**
+      * Given a region type , and a flux curve, insert the flux curve to map with region as the key.
+      * @param region: region type (see Region enum class for types).
+      * @param curve: flux curve that needs to go to the map.
+      */ 
+     void insertPsiCurve(const Region& region, const Flux& curve);
 
     /**
      * Function to check if a mesh vertex is classified on the wall curve or not.
@@ -176,7 +268,50 @@ class TommsOutput{
      */ 
     bool isOnWall(pGEdge ge);
 
+    /**
+     * Given two flux curves, checks if both the flux curves have same xPoint or not.
+     * @param flux1: Flux Curve 1.
+     * @param flux2: Flux Curve 2.
+     * @return true if both flux curves share same xPoint.
+     */ 
     bool sameXPoint(const Flux& flux1, const Flux& flux2);
+   
+    /**
+     * Given the model ge, check what private region it belongs to. If it's not a private region
+     * returns a -1.
+     * @param ge: model edge to be checked.
+     * @return 0 if belongs to private region 0, 1 if belongs to private region 1. else -1.
+     */  
+    int getPrivateRegionId(pGEdge ge);
+
+    /**
+     * Given an edge, checks if the edge is a separatrix leg or not.
+     * Separatrix Leg: any model edge that extends from xpt to wall , or from wall to xpt, and bounds
+     * a private region is considerd as separatrix leg.
+     * Returns false if the edge does not belong a separatrix to start with.
+     * @param ge: model edge to be checked.
+     * @return true if it bounds a private region. else false.
+     */ 
+    bool isSeparatrixLeg(const pGEdge& ge);
+
+    /**
+     * Given a model edge, and an xPoint model vertex, this function checks if the direction of 
+     * the model edge is towards (last model vertex is xPoint) or away from the xPoint (first
+     * model vertex of the edge is xPoint).
+     * @param ge: model edge to be checked.
+     * @param xPoint: the reference model vertex on Xpoint to check the direction.
+     * @return true if the direction of the edge is towards xpoint, else false.
+     */ 
+    bool isEdgeDirectionTowardsXPoint(const pGEdge& ge, const pGVertex xPoint);
+
+    /**
+     * Given the model edge on a separatrix, and its direction relative to the xPoint, this returns 
+     * the model edges from xPt to the wall on the legs of the outer separatrix curve.
+     * @param ge: starting model edge to trace more edges on the leg.
+     * @param dirTowardsXPoint: direction of the edge relative to the xPoint model vertex.
+     * @return vector of model edges from xpoint to the wall.
+     */ 
+    std::vector <pGEdge> getEdgesOnSeparatrixLeg(const pGEdge& ge, bool dirTowardsXpoint);
 };
 
 #endif

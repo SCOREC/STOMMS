@@ -55,7 +55,7 @@ install
 *allcvs.txt
 *curves.txt
 *startpoints.txt
-
+separatrix_*
 
 # Documentation
 pyEnv
