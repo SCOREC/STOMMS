@@ -32,8 +32,8 @@ class TommsOutput{
     std::map <pGEdge, int> edgesToCurveMap;  // edges-flux Id relationship map
     std::vector <bool> curveUsed;  // a vector needed in sorting of flux curves
     std::map <int, std::vector<int>> fluxCurvesToMeshVerticesMap;
-    int indexSep0 = -1;
-    int indexSep1 = -1;
+    int indexSep0 = -1;  // index of the inner separatrix curve.
+    int indexSep1 = -1;  // index of the outer separatrix curve.
  
     // Node Ordering
     int nodeIndx = 1;  // ordering starts at 1 (and not 0 as in simmetrix meshes).
@@ -62,6 +62,8 @@ class TommsOutput{
     // Need this for flux curves sorting.
     std::map <Region, std::map <double, std::vector <Flux>>> regionCurves;
    
+    // A map of nonaligned mesh vertices with mesh vertex id as key, and
+    // ids of the flux curves (2) bounding it.
     std::map <int, std::array<int, 2>> nonAlignedMeshVertices;
  
     // Member Functions.
@@ -268,11 +270,49 @@ class TommsOutput{
       * key, and an array of size 2 to hold flux curves Id bounding that vertex.
       */
      void writeNonAlignedVerticesToMap();
+
+     /**
+      * Given the model face, set the non-aligned mesh vertices on it.
+      * @param gf: model face on which non-aligned mesh vertrices are to be find.
+      */ 
      void writeNonAlignedVerticesOnFaceToMap(const pGFace& gf);
+
+     /**
+      * Function to check if a model face should be considered for the non-aligned vertices search.
+      * Basically looks for flux surfaces (between two flux curves) and ignore faces bounded by
+      * a single flux curve (such as unstructured mesh face between last flux curve and wall).
+      * @param gf: model face to be checked.
+      * @return true if the model face should be considered for non-aligned mesh vertices search.
+      */ 
      bool considerModelFaceForNonAlignedMeshVertices(const pGFace& gf);
+     
+     /**
+      * Function to return a vector of model edges on a model face to be considered 
+      * for non-aligned vertices search.
+      * @param gf: model face on which model edges for non-aligned vertices are required.
+      * @return a vector of model edges on the model face gf to be considered for
+      * non-aligned vertices search.
+      */ 
      std::vector <pGEdge> modelEdgesOnModelFaceToBeConsidered(const pGFace& gf);
+
+     /**
+      * Function to return a vector of model vertices on a model face to be considered 
+      * for non-aligned vertices search.
+      * @param gf: model face on which model vertices for non-aligned vertices are required.
+      * @return a vector of model vertices on the model face gf to be considered for
+      * non-aligned vertices search.
+      */ 
      std::vector <pGVertex> modelVerticesOnModelFaceToBeConsidered(const pGFace& gf);
-     std::array <int, 2> getNearestBoundingFluxCurves(const pGFace& gf, const std::array<double, 3>& vertexCoords);     
+
+     /**
+      * Given the vertex coordinates and model face it is classified on, find the two flux 
+      * curves with different psi values on the model face which are closest to this vertex.
+      * @param gf: model face on which mesh vertex is classified.
+      * @param vertexCoords: R-Z coordinates of the mesh vertex (vertexCoord[2] = 0.0).
+      * @return the ids of flux curves that bound the model gf and are closest to the mesh vertex.
+      */ 
+     std::array <int, 2> getNearestBoundingFluxCurves(const pGFace& gf, const std::array<double, 3>& vertexCoords);
+
     /**
      * Function to check if a mesh vertex is classified on the wall curve or not.
      * @param v: mesh vertex to be checked.
@@ -339,7 +379,22 @@ class TommsOutput{
      */ 
     std::vector <pGEdge> getEdgesOnSeparatrixLeg(const pGEdge& ge, bool dirTowardsXpoint);
 
+    /**
+     * Given the coordinates of a point, and a model edge, find the nearest possible distance from 
+     * the edge to the point.
+     * @param ge: model edge.
+     * @param testPoint: the test point from where minimum distance to the edge ge is desired.
+     * @return mimimum distance between the testPoint and model edge ge.
+     */ 
     double getMinimumDistanceFromPointToEdge(pGEdge ge, const std::array<double, 3>& testPoint);
+
+    /**
+     * Given the coordinates of a point, and a vector of model edges, find the model edges nearest 
+     * to the point.
+     * @param edges: a vector of edges for the evaluation of nearest edge.
+     * @param testPoint: the test point for which closest model edge is desired.
+     * @return model edge from the vector of model edges that is closest to the testPoint. 
+     */ 
     pGEdge getNearestModelEdgeToPoint(const std::vector<pGEdge>& edges, const std::array<double, 3>& testPoint);
 };
 
