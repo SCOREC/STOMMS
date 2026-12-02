@@ -61,7 +61,9 @@ class TommsOutput{
     // A map between regions and another map (between psi and flux curves).
     // Need this for flux curves sorting.
     std::map <Region, std::map <double, std::vector <Flux>>> regionCurves;
-    
+   
+    std::map <int, std::array<int, 2>> nonAlignedMeshVertices;
+ 
     // Member Functions.
 
     /**
@@ -241,12 +243,36 @@ class TommsOutput{
      void updateFluxCurvesOrder();
 
      /**
+      * As a result of updateFluxCurvesOrder, the edges-flux Id map needs to be updated too.
+      * This function updates the map edgesToCurveMap.
+      */ 
+     void updateEdgesFluxMap();
+     
+     /**
       * Given a region type , and a flux curve, insert the flux curve to map with region as the key.
       * @param region: region type (see Region enum class for types).
       * @param curve: flux curve that needs to go to the map.
       */ 
      void insertPsiCurve(const Region& region, const Flux& curve);
 
+     /**
+      * Function to write non-aligned mesh vertices to the flx.aif file.
+      * Non-aligned mesh vertex: a mesh vertex that is not on the flux curves,
+      * but on the model face between two flux curves. This includes mesh 
+      * vertices that are on the non-flux model edges and vertices on such faces.
+      */ 
+     void writeNonAlignedVerticesToFile();
+
+     /**
+      * Function t write all the non-aligned mesh vertices to a map with vertex Id as
+      * key, and an array of size 2 to hold flux curves Id bounding that vertex.
+      */
+     void writeNonAlignedVerticesToMap();
+     void writeNonAlignedVerticesOnFaceToMap(const pGFace& gf);
+     bool considerModelFaceForNonAlignedMeshVertices(const pGFace& gf);
+     std::vector <pGEdge> modelEdgesOnModelFaceToBeConsidered(const pGFace& gf);
+     std::vector <pGVertex> modelVerticesOnModelFaceToBeConsidered(const pGFace& gf);
+     std::array <int, 2> getNearestBoundingFluxCurves(const pGFace& gf, const std::array<double, 3>& vertexCoords);     
     /**
      * Function to check if a mesh vertex is classified on the wall curve or not.
      * @param v: mesh vertex to be checked.
@@ -312,6 +338,9 @@ class TommsOutput{
      * @return vector of model edges from xpoint to the wall.
      */ 
     std::vector <pGEdge> getEdgesOnSeparatrixLeg(const pGEdge& ge, bool dirTowardsXpoint);
+
+    double getMinimumDistanceFromPointToEdge(pGEdge ge, const std::array<double, 3>& testPoint);
+    pGEdge getNearestModelEdgeToPoint(const std::vector<pGEdge>& edges, const std::array<double, 3>& testPoint);
 };
 
 #endif
