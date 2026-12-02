@@ -129,6 +129,17 @@ void TommsOutput::writeFluxFile()
   // Step 5: Write number of vertices on each flux curve on line 5, and then 
   // indices of vertices on each curve on a single line (Line 6 .. 6+nFluxCurve-1).
   writeCurvesToFile();
+
+  // Step 6: Add a line with -1 for the sanity check (XGC expects this).
+  fprintf(fluxFile,"-1\n");
+
+  // Step 7: Write the non-aligned (not on flux curves but on the model faces 
+  // between two flux curves) mesh vertices.
+  writeNonAlignedVerticesToFile();
+
+  // Step 8: Add a line with -1 for the sanity check at the end of the file.
+  // (XGC expects this).
+  fprintf(fluxFile,"-1\n");
 }
 
 /***********************************************/
@@ -305,8 +316,10 @@ void TommsOutput::writeXpointsToFluxFile()
 void TommsOutput::writeFluxNumbersInRegionsToFile()
 {
   // Step 1: Update the ordering of the flux curves. See the description
-  // of function updateFluxOrdering() to see why we need this step.
-  updateFluxCurvesOrder();;
+  // of function updateFluxOrdering() to see why we need this step. Also,
+  // update the edges-flxId map based on updated sorted list.
+  updateFluxCurvesOrder();
+  updateEdgesFluxMap();
 
   // Step 2: Get number of flux curves in each region.
   int nCore = core.size() + 1;  // add 1 for magnetic axis
@@ -924,6 +937,26 @@ void TommsOutput::updateFluxCurvesOrder()
     indexSep1 = indexSep0 + numBetweenSeps + 1;
 }
 
+// As a result of updateFluxCurvesOrder, the edges-flux Id map needs to be updated too.
+// This function updates the map edgesToCurveMap.
+void TommsOutput::updateEdgesFluxMap()
+{
+  // Step 1: First clear the existing map.
+  edgesToCurveMap.clear();
+
+  // Step 2: Iterate over the flux curves in the sorted list and set the edge Id as key
+  // and flux Id as it's element in the map. Make sure to add +2 to the flux id since 
+  // sorted flux curves doesn't have axis so considering axis as a curve, we need to add 
+  // +1. Secondly, the index of sorted curves starts from 0, and XGC requires it from 1.
+  // So another +1 needed. so flux id = flux id +2.
+  for (int i = 0; i < sortedFluxCurves.size(); i++)
+  {
+    const std::vector<Edge>& edges = sortedFluxCurves[i].edgesOnFlux;
+    for (int j = 0; j < edges.size(); j++)
+      edgesToCurveMap[edges[j].getSimEdge()] = i + 2;
+  }
+}
+
 // Given a region type , and a flux curve, insert the flux curve to map with region as the key.
 void TommsOutput::insertPsiCurve(const Region& region, const Flux& curve)
 {
@@ -955,7 +988,239 @@ void TommsOutput::insertPsiCurve(const Region& region, const Flux& curve)
   curves.push_back(curve);
 }
 
+/***********************************************/
+// NonAligned Mesh Vertices Functions
+/***********************************************/
+
+// Function to write non-aligned mesh vertices to the flx.aif file.
+void TommsOutput::writeNonAlignedVerticesToFile()
+{
+  // Step 1: Write the non-aligned mesh vertices to a map.
+  writeNonAlignedVerticesToMap();
+
+  // Step 2: Get the total number of non-aligned mesh vertices and
+  // write the number to flux file.
+  int numNonAlignedVertices = nonAlignedMeshVertices.size();
+  fprintf(fluxFile, "%d\n", numNonAlignedVertices);
+
+  // Step 3: Iterate over the mesh vertices in the map, and write 
+  // them in the flx.aif file.
+  for (const auto& meshVertex: nonAlignedMeshVertices)
+  {
+    int nodeId = meshVertex.first;
+    fprintf(fluxFile, "%d\n", nodeId);
+
+    const std::array <int, 2> fluxIds = meshVertex.second;
+    fprintf(fluxFile, "%d %d \n", fluxIds[0], fluxIds[1]);
+  }
+}
+
+// Function t write all the non-aligned mesh vertices to a map with 
+// vertex Id as key, and an array of size 2 to hold flux curves Id 
+// bounding that vertex.
+void TommsOutput::writeNonAlignedVerticesToMap()
+{
+  const std::vector <Face>& modelFaces = geometricPlanes[0].modelFaces;
+  for (int i = 0; i < modelFaces.size(); i++)
+  {
+    pGFace gf = modelFaces[i].getSimFace();
+    if (!considerModelFaceForNonAlignedMeshVertices(gf))
+      continue;
+
+    writeNonAlignedVerticesOnFaceToMap(gf);
+  }
+}
+
+void TommsOutput::writeNonAlignedVerticesOnFaceToMap(const pGFace& gf)
+{
+  // Step 1: Filter out the model edges and vertices on this model face to be considered for
+  // non-aligned vertices 
+  const std::vector <pGEdge>& modelEdges = modelEdgesOnModelFaceToBeConsidered(gf);
+  const std::vector <pGVertex>& modelVertices = modelVerticesOnModelFaceToBeConsidered(gf);
+
+  // Step 2: Get all the mesh vertices classified on model face, model edges and model vertice
+  // Step 2.1: Find mesh vertices on model face and store them in meshVertices
+  std::vector <pVertex> meshVertices  = getMeshVerticesOnModelFace(simMesh, gf);
+
+  // Step 2.2: Find mesh vertices on all model edges and append them to meshVertices
+  for (int i = 0; i < modelEdges.size(); i++)
+  {
+    const pGEdge& ge = modelEdges[i];
+    const std::vector <pVertex>& meshVerticesOnEdge = getMeshVerticesOnModelEdge(simMesh, ge);
+    meshVertices.insert(meshVertices.end(), meshVerticesOnEdge.begin(), meshVerticesOnEdge.end());
+  }
+
+  // Step 2.3: Find mesh vertices on all model vertices and append them to meshVertices
+  for (int i = 0; i < modelVertices.size(); i++)
+  {
+    const pGVertex& gv = modelVertices[i];
+    pVertex meshVertexOnModelVertex =  M_classifiedVertex(simMesh, gv);
+    meshVertices.push_back(meshVertexOnModelVertex);
+  }
+
+  // Step 3: Iterate over the mesh vertices, and find the two flux curves there are closest to on model face.
+  for (int i = 0; i < meshVertices.size(); i++)
+  {
+    pVertex v = meshVertices[i];
+    std::array <double, 3> vCoord;
+    V_coord(v, vCoord.data());
+    const std::array <int, 2> fluxIds =  getNearestBoundingFluxCurves(gf, vCoord);
+    int nodeId = MeshNex_node(nex, v, 0);
+    nonAlignedMeshVertices[nodeId] = fluxIds;
+  }
+}
+
+bool TommsOutput::considerModelFaceForNonAlignedMeshVertices(const pGFace& gf)
+{
+  bool considerFace = false;
+  int faceType = -1;
+  GEN_nativeIntAttribute(gf, "PhysicsRegion", &faceType);
+  if (faceType == static_cast<int>(FaceType::NearVacuum))
+    return false;  // don't consider such faces.
+
+  // Step 2: Find out psi values on a model face by iterating over the edges and their
+  // psi values. Use std::set to avoid duplicate values, since a single model face has
+  // multiple edges with the same psi.
+  std::set<double> psiSet;
+  pPList edgesOnFace = GF_edges(gf);
+  for (int i = 0; i < PList_size(edgesOnFace); i++)
+  {
+    pGEdge ge = static_cast<pGEdge>(PList_item(edgesOnFace, i));
+    int curveType = -1;
+    GEN_nativeIntAttribute(ge, "CurveType", &curveType);
+    if (curveType == static_cast<int>(CurveType::Wall) || curveType == static_cast<int>(CurveType::None))
+      continue;
+
+    double psi;
+    GEN_nativeDoubleAttribute(ge, "PsiNorm", &psi);
+    psiSet.insert(psi);
+  }
+  PList_delete(edgesOnFace);
+
+  if (psiSet.size() != 2)
+    considerFace = false;
+  else 
+    considerFace = true;
+
+  return considerFace;
+}
+
+std::vector <pGEdge> TommsOutput::modelEdgesOnModelFaceToBeConsidered(const pGFace& gf)
+{
+  std::vector <pGEdge> edgesToConsider;
+  pPList edgesOnFace = GF_edges(gf);
+  for (int i = 0; i < PList_size(edgesOnFace); i++)
+  {
+    pGEdge ge = static_cast<pGEdge>(PList_item(edgesOnFace, i));
+    int curveType = -1;
+    GEN_nativeIntAttribute(ge, "CurveType", &curveType);
+    if (curveType == static_cast<int>(CurveType::Closed) || curveType == static_cast<int>(CurveType::Open) 
+        || curveType == static_cast<int>(CurveType::Separatrix))
+      continue;  // skip it if it belongs to a flux curve.
+
+    edgesToConsider.push_back(ge);
+  }
+  PList_delete(edgesOnFace);
+
+  return edgesToConsider;
+}
+
+std::vector <pGVertex> TommsOutput::modelVerticesOnModelFaceToBeConsidered(const pGFace& gf)
+{
+  std::vector <pGVertex> verticesToConsider;
+  pPList verticesOnFace = GF_vertices(gf);
+  for (int i = 0; i < PList_size(verticesOnFace); i++)
+  {
+    pGVertex gv = static_cast<pGVertex>(PList_item(verticesOnFace, i));
+
+    // Step : Iterate over the model edges adjacent to the model vertex.
+    pPList edgesOnVertex = GV_edges(gv);
+    
+    // Step 2: If vertex has no adjacent model edges (as in OPoint), skip it.
+    if (PList_size(edgesOnVertex) == 0)
+    {
+      PList_delete(edgesOnVertex);  // to avoid memory leak.
+      continue;
+    }
+
+    // Step 3: Iterate over the edges adjacent to the model vertex, and if the vertex
+    // has adjacent flux curves (closed, open , or separatrix), skip such vertex.
+    bool vertexToConsider = true;
+    for (int j = 0; j < PList_size(edgesOnVertex); j++)
+    {
+      pGEdge ge = static_cast<pGEdge>(PList_item(edgesOnVertex, j));
+      int curveType = -1;
+      GEN_nativeIntAttribute(ge, "CurveType", &curveType);
+      if (curveType == static_cast<int>(CurveType::Closed) || curveType == static_cast<int>(CurveType::Open)
+          || curveType == static_cast<int>(CurveType::Separatrix))
+      {
+        vertexToConsider = false;
+        break;
+      }
+    }
+    PList_delete(edgesOnVertex);
+    
+    if (vertexToConsider)
+      verticesToConsider.push_back(gv);
+
+  }
+  PList_delete(verticesOnFace);
+
+  return verticesToConsider;
+}
+
+// Given the vertex coordinates and model face it is classified on, find the two flux curves with different psi values 
+// which are closest to this vertex.
+std::array <int, 2> TommsOutput::getNearestBoundingFluxCurves(const pGFace& gf, const std::array<double, 3>& vertexCoords)
+{
+  // Step 1: Identify the edges with different psi values and put them in two separate containers
+  std::vector <pGEdge> edgesOnPsi1, edgesOnPsi2;
+  double psi1;
+  bool psi1Found = false;
+
+  pPList edgesOnFace = GF_edges(gf);
+  for (int i = 0; i < PList_size(edgesOnFace); i++)
+  {
+    pGEdge ge = static_cast<pGEdge>(PList_item(edgesOnFace, i));
+    int curveType = -1;
+    GEN_nativeIntAttribute(ge, "CurveType", &curveType);
+    if (curveType != static_cast<int>(CurveType::Closed) && curveType != static_cast<int>(CurveType::Open)
+        && curveType != static_cast<int>(CurveType::Separatrix))
+      continue;  // skip it if it does not belong to a flux curve.
+
+    double psi = -1.0;
+    GEN_nativeDoubleAttribute(ge, "PsiNorm", &psi);
+    if (!psi1Found)
+    {
+      psi1 = psi;
+      edgesOnPsi1.push_back(ge);
+      psi1Found = true;
+      continue;
+    }
+    
+    if (fabs(psi1 - psi) < 1e-16)
+      edgesOnPsi1.push_back(ge);
+    else
+      edgesOnPsi2.push_back(ge);
+  }
+  PList_delete(edgesOnFace);
+
+  // Step 2: From the set of edges, find the one closest to the mesh vertex
+  pGEdge edge1 = getNearestModelEdgeToPoint(edgesOnPsi1, vertexCoords);
+  pGEdge edge2 = getNearestModelEdgeToPoint(edgesOnPsi2, vertexCoords);
+
+  // Step 3: Find the curves on which these edges lies.
+  int curve1 = edgesToCurveMap[edge1];
+  int curve2 = edgesToCurveMap[edge2];
+  
+  std::array <int, 2> boundingFluxCurves = {curve1, curve2};
+  return boundingFluxCurves;
+}
+
+/***********************************************/
 // Utility Functions
+/***********************************************/
+
 // Function to check if a mesh vertex is classified on the wall curve or not.
 bool TommsOutput::isOnWall(pVertex v)
 {
@@ -1180,4 +1445,42 @@ std::vector <pGEdge> TommsOutput::getEdgesOnSeparatrixLeg(const pGEdge& ge, bool
   }
 
   return edgesOnSepLeg;
+}
+
+
+// Given the coordinates of a point, and an model edge, find the nearest possible distance from the edge to the point.
+double TommsOutput::getMinimumDistanceFromPointToEdge(pGEdge ge, const std::array<double, 3>& testPoint)
+{
+  std::array <double, 3> closestPoint; 
+  GE_closestPoint(ge, testPoint.data(), closestPoint.data(), nullptr);
+
+  Point pt1(testPoint[0], testPoint[1]);
+  Point pt2(closestPoint[0], closestPoint[1]);
+  double minimumDistance =  distance2D(pt1, pt2);
+
+  return minimumDistance;
+}
+
+// Given the coordinates of a point, and a vector of model edges, find the model edges nearest to the point.
+pGEdge TommsOutput::getNearestModelEdgeToPoint(const std::vector<pGEdge>& edges, const std::array<double, 3>& testPoint)
+{
+  double minimumDist = 1e16;
+  pGEdge closestEdge;
+
+  // Step 1: If there is only one edge, don't do further computation
+  if (edges.size() == 1)
+    return edges[0];
+
+  for (int i = 0; i < edges.size(); i++)
+  { 
+    pGEdge edge = edges[i];
+    double dist = getMinimumDistanceFromPointToEdge(edge, testPoint);  
+    if (dist < minimumDist)
+    {
+      minimumDist = dist;
+      closestEdge = edge;
+    }
+  }
+
+  return closestEdge;
 }
