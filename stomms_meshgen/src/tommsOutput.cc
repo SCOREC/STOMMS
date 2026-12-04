@@ -18,7 +18,7 @@ TommsOutput::TommsOutput(const StommsMesh& mesh):stommsMesh(mesh)
   nex = MeshNex_new(simMesh); 
  
   // Step 3: Sort the flux curves in terms of psi values and physics regions.
-  geometricPlanes = stommsModel.getPlanes();  
+  geometricPlanes = stommsModel.getPlanes();
   setFluxCurvesOnPhysicsRegions();
 
   // Step 4: Write node file
@@ -151,7 +151,7 @@ void TommsOutput::writeAxisNode()
 {
   // Step 1: get the model vertex classified on the oPoint and get simmetrix model vertex
   // from it.
-  Vertex axis = geometricPlanes[0].oPoint;
+  const Vertex& axis = geometricPlanes[0].oPoint;
   pGVertex axisSimVertex = axis.getSimVertex();
 
   // Step 2: Find the mesh vertex classified on this model vertex.
@@ -393,7 +393,7 @@ void TommsOutput::writeCurvesToFile()
 void TommsOutput::writeMagneticAxisToMap()
 {
   // Step 1: Get the oPoint on the plane and simmetrix (pGVertex) from it.
-  Vertex axis = geometricPlanes[0].oPoint;
+  const Vertex& axis = geometricPlanes[0].oPoint;
   pGVertex axisSimVertex = axis.getSimVertex();
 
   // Step 2: Get the mesh vertex classified on pGVertex and then it's index
@@ -1012,7 +1012,7 @@ void TommsOutput::writeNonAlignedVerticesToFile()
     fprintf(fluxFile, "%d\n", nodeId);
 
     // Step 3.2: On the next line, write the flx ids.
-    const std::array <int, 2> fluxIds = meshVertex.second;
+    const std::array <int, 2>& fluxIds = meshVertex.second;
     fprintf(fluxFile, "%d %d \n", fluxIds[0], fluxIds[1]);
   }
 }
