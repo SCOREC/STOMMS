@@ -21,7 +21,7 @@ class TommsOutput{
     ~TommsOutput();
   private:
     // Data Members
-    StommsMesh stommsMesh;
+    const StommsMesh& stommsMesh;
     pMesh simMesh;  // Simmetrix mesh - given
     pGModel simModel;  // Simmetrix model - given    
     pMeshNex nex;  // Nex file for mapping - written in the class
