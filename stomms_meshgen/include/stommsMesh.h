@@ -69,12 +69,12 @@ class StommsMesh{
     /*
      * Function to get underlying Simmetrix Mesh (pMesh).
      */ 
-   const pMesh& getSimMesh();
+   const pMesh& getSimMesh() const;  
 
     /*
      * Function to return mesh meta data associated with stomms mesh.
      */
-    const MeshMetaData& getMeshMetaData();    
+    const MeshMetaData& getMeshMetaData() const;
 
     /*
      * Function to return vector of poloidal planes holding mesh data.

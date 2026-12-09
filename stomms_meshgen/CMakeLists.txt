@@ -67,6 +67,7 @@ set(STELLMESH_SRCS
   # Output
   src/output.cc  
   src/meshOutput.cc
+  src/tommsOutput.cc
 
   # Utilitis
   src/util.cc 
@@ -108,6 +109,13 @@ if (ENABLE_PPPL)
 else()
   pkg_check_modules(netcdf-cxx4 REQUIRED IMPORTED_TARGET netcdf-cxx4)
   target_link_libraries(stommsLib PUBLIC PkgConfig::netcdf-cxx4) 
+endif()
+
+# Option to enable TOMMS legacy output files. 
+option(ENABLE_TOMMS_LEGACY_OUTPUT "Write TOMMS legacy output files (.node, .ele, .flx)" OFF)
+message(STATUS "TOMMS Legacy Mesh Output Files Option: ${ENABLE_TOMMS_LEGACY_OUTPUT}")
+if (ENABLE_TOMMS_LEGACY_OUTPUT)
+  target_compile_definitions(stommsLib PRIVATE ENABLE_TOMMS_LEGACY_OUTPUT)
 endif()
 
 # Finally add executable

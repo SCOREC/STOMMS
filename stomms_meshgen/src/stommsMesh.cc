@@ -305,13 +305,13 @@ void StommsMesh::setMeshDataOnPlanes()
 
 
 // Function to get underlying Simmetrix Mesh (pMesh) in StommsMesh.
-const pMesh& StommsMesh::getSimMesh()
+const pMesh& StommsMesh::getSimMesh() const
 {
   return simMesh;
 }
 
 // Function to return mesh meta data associated with stomms mesh.
-const MeshMetaData& StommsMesh::getMeshMetaData()
+const MeshMetaData& StommsMesh::getMeshMetaData() const
 {
   return meshMetaData;
 }

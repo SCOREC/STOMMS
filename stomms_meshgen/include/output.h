@@ -2,6 +2,7 @@
 #define OUTPUT_H
 
 #include "meshOutput.h"
+#include "tommsOutput.h"
 #include "stommsVersion.h"  //  for project version and details
 
 class StommsOutput{
@@ -122,6 +123,12 @@ class StommsOutput{
      * @param name: variables name prefix.
      */ 
     void writeSplinesDataToGrid(adios2::IO& io, adios2::Engine& writer, std::string& name);
+
+    /**
+     * Function to write tomms legacy output files (.node, .ele, .flx.aif). Only, writes
+     * when ENABLE_TOMMS_LEGACY_OUTPUT is enabled.
+     */ 
+    void writeTommsLegacyOutputFiles();
  
     /**
      * Function to read adios2 file. For verification of the data.
