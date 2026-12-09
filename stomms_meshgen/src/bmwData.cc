@@ -73,6 +73,16 @@ void BmwData::setMagneticFieldData(const NcFile& bmwFile)
   bRGrid.getVar(bR.data());
   bZGrid.getVar(bZ.data());
   bPhiGrid.getVar(bPhi.data());
+
+  // Step 4: Since the data is periodic (same at phi = 0.0 and phi = 360/nFieldPeriods),
+  // add a copy of magnetic field data at 0.0 at phi = 360/nFieldPeriods. We do this
+  // because BMW data only contains the field data at distinct planes and don't have
+  // copy at the end of field period. Insert the start+poloidalGridSize of the same
+  // vector towards the end of vector.
+  int poloidalGridSize = numR*numZ;
+  bR.insert(bR.end(), bR.begin(), bR.begin() + poloidalGridSize);
+  bZ.insert(bZ.end(), bZ.begin(), bZ.begin() + poloidalGridSize);
+  bPhi.insert(bPhi.end(), bPhi.begin(), bPhi.begin() + poloidalGridSize);
 }
 
 void BmwData::setGridPoints()
