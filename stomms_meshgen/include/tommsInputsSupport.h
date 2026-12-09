@@ -3,7 +3,7 @@
 
 #include <istream>
 #include <set>
-#include <string>
+#include <string_view>
 
 /** 
  * 2026-11-17: Compatibility Layer for TOMMS.
@@ -21,7 +21,7 @@ namespace tomms
    * Contact information in case a capability is desired that was in TOMMS and not in
    * STOMMS.
    */
-  const std::string contactLink = "https://scorec.github.io/STOMMS/src_files/contact.html";
+  inline constexpr std::string_view contactLink = "https://scorec.github.io/STOMMS/src_files/contact.html";
 
   /** 
    * A TOMMS parameter for which STOMMS supports only some values. 
