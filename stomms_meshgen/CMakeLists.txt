@@ -77,6 +77,7 @@ set(STELLMESH_SRCS
   src/util.cc 
   src/biCubicSpline.cc
   src/ezfit.F90
+  src/poincare.cc
 )
 
 # Add library

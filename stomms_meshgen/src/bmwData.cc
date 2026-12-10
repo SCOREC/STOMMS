@@ -204,3 +204,24 @@ std::array <double, 3> BmwData::getMagneticFieldAtPoint(double r, double z, doub
 
   return bVector;
 }
+
+bool BmwData::getFieldAtPoint(double r, double z, double phi, std::array <double, 3>& magneticField) const
+{
+  // Step 1: Map the phi to 0-phiFieldPeriod. The input phi is already in Radians.
+  const double phiFieldPeriod = 2.0*M_PI/nFieldPeriods;
+  phi = std::fmod(phi, phiFieldPeriod);
+  
+  // Step 2: Make sure it's not smaller than zero.
+  if (phi < 0.0)
+    phi = phi + phiFieldPeriod;
+
+  // Step 3: Get magnetic field.
+  int ier = 0;
+  eval_b_field_(&r, &z, &phi, magneticField.data(), &ier);
+
+  // Step 4: If eval function has a valid value (ier = 0), return true, else false.
+  if (ier == 0)
+    return true;
+  
+  return false;
+}

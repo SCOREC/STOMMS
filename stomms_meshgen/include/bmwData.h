@@ -6,6 +6,7 @@
 #include "ncDim.h"
 #include <array>
 #include <cmath>
+#include "poincare.h"
 
 using namespace netCDF;
 
@@ -16,7 +17,7 @@ extern "C"{
   void eval_b_field_(const double* r, const double* z, const double* phi, double* B, int* ier);
 }
 
-class BmwData{
+class BmwData: public MagneticFieldFunction{
   public:
     BmwData(){};
     BmwData(const std::string& bmwFileName);
@@ -31,6 +32,7 @@ class BmwData{
     const std::vector <double>& getFieldBz() const;
     const std::vector <double>& getFieldBphi() const;
     std::array <double, 3> getMagneticFieldAtPoint(double r, double z, double phi) const;
+    bool getFieldAtPoint(double r, double z, double phi, std::array <double, 3>& magneticField) const override;
   private:
     // Grid Data
     int numR;
