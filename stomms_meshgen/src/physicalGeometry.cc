@@ -1,5 +1,8 @@
 #include "physicalGeometry.h"
 #include <algorithm>
+#include "ncFile.h"
+#include "ncVar.h"
+using namespace netCDF;
 
 /***********************************************/
 // Class: WallCurve
@@ -137,6 +140,41 @@ WallCurveFromFile::WallCurveFromFile(const std::string& wallCurveFile):limiterFi
 }
 
 /***********************************************/
+// Class: WallCurveFromBmw
+// Class to read wall curve from a BMW file.
+/***********************************************/
+WallCurveFromBmw::WallCurveFromBmw(const std::string& bmwFile)
+{
+  std::cout << "Reading wall curve (domain box) from BMW file ..\n";
+  
+  // Step 1: Set the bmw file.
+  NcFile bmw(bmwFile, NcFile::read);
+
+  // Step 2: Read required variables (bounding box) from bmwFile.
+  NcVar minR, minZ, maxR, maxZ;
+  minR = bmw.getVar("rmin");
+  minZ = bmw.getVar("zmin");
+  maxR = bmw.getVar("rmax");
+  maxZ = bmw.getVar("zmax");
+
+  // Step 3: Convert the NetCDF variables to doubles.
+  double rMin, zMin, rMax, zMax;
+  minR.getVar(&rMin);
+  minZ.getVar(&zMin);
+  maxR.getVar(&rMax);
+  maxZ.getVar(&zMax);
+
+  // Step 4: Push the points back to the vector given points.
+  givenPoints.push_back(Point(rMin, zMin));
+  givenPoints.push_back(Point(rMax, zMin));
+  givenPoints.push_back(Point(rMax, zMax));
+  givenPoints.push_back(Point(rMin, zMax));
+
+  // Step 5: Get final points (filtered).
+  points = filterPoints(givenPoints);
+}
+
+/***********************************************/
 // Class: WallCurveFromPoints
 // Class to read wall curve from a bunch of 
 // points(R,Z).
@@ -174,7 +212,16 @@ PhysicalGeometry::PhysicalGeometry(const Inputs& in)
     }    
   }
 
-  // Step 3: For Tokamak case, if external limiter file is provided, read the wall curve 
+  // Step 3: If BMW, Use domain box for now. In future, we can replace this block
+  // with actual wall curve.
+  if (in.getMagneticFieldInputSource() == MagneticInputSource::Bmw)
+  {
+    WallCurveFromBmw bmwWall(in.getBmwFile());
+    for (int i = 0; i < numPlanes; i++) 
+      reactorWall.push_back(bmwWall);  // In future, update this
+  }
+  
+  // Step 4: For Tokamak case, if external limiter file is provided, read the wall curve 
   // from that file, otherwise use wall curve from eqdsk file.
   if (in.getMagneticFieldInputSource() == MagneticInputSource::Eqdsk)
   {

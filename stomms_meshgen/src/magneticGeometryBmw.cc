@@ -5,7 +5,7 @@
 // Geometry construction along with the physics
 // properties of stellarators are done here.
 /***********************************************/
-MagneticGeometryBmw::MagneticGeometryBmw(const ModelMetaData& md, const std::string& bmwFileName)
+MagneticGeometryBmw::MagneticGeometryBmw(const ModelMetaData& md, const PhysicalGeometry& physicalGeometry, const std::string& bmwFileName)
 {
   // Step 1: Read the BMW data
   bmwFile = bmwFileName;

@@ -55,7 +55,7 @@ std::unique_ptr <MagneticGeometry> setMagneticGeometry(const Inputs& input, cons
     }
     
     // Step 1.2: Set up the magnetic geometry
-    mg =  std::make_unique<MagneticGeometryBmw>(modelMetaData, bmwFileName);
+    mg =  std::make_unique<MagneticGeometryBmw>(modelMetaData, physicalGeometry, bmwFileName);
   }
 
   // Step 3: If magnetic field source in EQDSK, look for EQDSK file and set magnetic 

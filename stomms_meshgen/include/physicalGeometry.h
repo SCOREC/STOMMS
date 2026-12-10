@@ -55,8 +55,20 @@ class WallCurveFromEqdsk: public WallCurve{
 };
 
 /**
- * Class to read wall curve from given points.
+ * Class to read wall curve (domain box) from the BMW file
+ * until we figure out a consistent definition of wall.
  * Derived class 3 for WallCurve.
+ */
+class WallCurveFromBmw: public WallCurve{
+  public:
+    WallCurveFromBmw(const std::string& bmwFile);
+  private:
+    std::vector <Point> givenPoints;  // raw unfiltered points
+};
+
+/**
+ * Class to read wall curve from given points.
+ * Derived class 4 for WallCurve.
  */
 class WallCurveFromPoints: public WallCurve{
   public:

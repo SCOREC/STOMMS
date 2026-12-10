@@ -15,7 +15,7 @@ class MagneticGeometryBmw: public MagneticGeometry{
      * @param md: metadata needed for geometry construction.
      * @param bmwFileName: BMW file name containing all the vmec data.
      */ 
-    MagneticGeometryBmw(const ModelMetaData& md, const std::string& bmwFileName);
+    MagneticGeometryBmw(const ModelMetaData& md, const PhysicalGeometry& physicalGeometry, const std::string& bmwFileName);
 
     /**
      * A function to return psi value of the axis in the vmec domain.
