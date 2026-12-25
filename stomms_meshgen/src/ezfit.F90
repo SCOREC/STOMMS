@@ -633,7 +633,7 @@ subroutine get_psi_and_its_grid( rgrid, zgrid, psirz )
 !$omp do collapse(2) 
     do i=1, eqd_mh
         do j=1, eqd_mw
-            psirz(j+eqd_mh*(i-1)) = eqd_psirz(j,i)
+            psirz(j+eqd_mw*(i-1)) = eqd_psirz(j,i)
         enddo
     enddo
 !$omp end parallel

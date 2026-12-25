@@ -2,7 +2,6 @@ find_package(SimModSuite) #modify to take argForDebug and internal flags
 find_package(PSPLINE REQUIRED)
 find_package(Omega_h REQUIRED)
 find_package(Adios2 REQUIRED)
-find_package(LAPACKE REQUIRED)
 find_package(PkgConfig REQUIRED)
 
 # Find git hash and save it to GIT_HASH variable
@@ -92,7 +91,6 @@ target_link_libraries(stommsLib PUBLIC
    ${PSPLINE_LIBRARIES}
    Omega_h::omega_h
    adios2::cxx11
-   lapacke
 )
 
 # NetCDF (C, Cxx4) doesn't have cmake targets at PPPL so need to do
@@ -105,10 +103,14 @@ if (ENABLE_PPPL)
   target_link_directories(stommsLib PUBLIC ${NETCDF_CXX4_LIB_DIR})
   target_link_libraries(stommsLib PUBLIC netcdf-cxx4)
   target_link_libraries(stommsLib PUBLIC PkgConfig::netcdf)
+  target_include_directories(stommsLib PUBLIC ${LAPACKE_INCLUDE_DIR})
+  target_link_libraries(stommsLib PUBLIC ${LAPACKE_LIB_DIR}/libopenblas.so)
   target_compile_definitions(stommsLib PRIVATE ENABLE_PPPL)
 else()
   pkg_check_modules(netcdf-cxx4 REQUIRED IMPORTED_TARGET netcdf-cxx4)
-  target_link_libraries(stommsLib PUBLIC PkgConfig::netcdf-cxx4) 
+  target_link_libraries(stommsLib PUBLIC PkgConfig::netcdf-cxx4)
+  find_package(LAPACKE REQUIRED) 
+  target_link_libraries(stommsLib PUBLIC lapacke)
 endif()
 
 # Option to enable TOMMS legacy output files. 

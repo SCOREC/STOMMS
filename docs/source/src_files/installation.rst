@@ -15,6 +15,10 @@ STOMMS has two compilation targets:
   4. Adios2 (for both ``stomms_meshgen`` and ``stomms_reader``)
   5. LAPACK (for ``stomms_meshgen``) 
 
+The following installation flags are available with ``stomms_meshgen``:
+  
+  1. ``ENABLE_TOMMS_LEGACY_OUTPUT``: Turn On for enabling support (backward compatibility) for legacy TOMMS input file and output files (ASCII files for nodes, elements, and flux curves). 
+
 The installation instructions for each system are provided here.
 
 SCOREC Rhel9
@@ -67,8 +71,8 @@ For example, the latest one is:
 
 .. code-block:: text
 
-   /p/epsi/rpi/install/STOMMS/2026_04_28/bin/stomms_meshgen
-   /p/epsi/rpi/install/STOMMS/2026_04_28/modules/env_stomms.sh
+   /p/epsi/rpi/install/STOMMS/2026_12_24/bin/stomms_meshgen
+   /p/epsi/rpi/install/STOMMS/2026_12_24/modules/env_stomms.sh
 
 To install ``stomms_meshgen``, follow the instruction below.
 
@@ -108,7 +112,8 @@ Perlmutter
 ^^^^^^^^^^
 Perlmutter is mainly used to run the analysis codes, therefore mesh generation libraries and Simmetrix Simmodsuite tools are not available at Perlmutter. Since Perlmuuter does not have Simmetrix libraries, ``stomms_meshgen`` is not supported and only ``stomms_reader`` can be compiled at Perlmutter.
 
-- ADD INSTRUCTIONS HERE LATER...
+- Simmetrix libraries have been added for project ``m499`` on Perlmutter. ``stomms_meshgen`` can be compiled and used by members of the group.
+- INSTALLATION INSTRUCTIONS WILL BE ADDED HERE LATER ......
 
 Execution
 ---------
@@ -121,8 +126,11 @@ input paramters, check :doc:`input_parameters`.
 
 Testing
 -------
-As STOMMS is under continuous development, we will keep adding new test cases as we move forward. To run the CMake Testing ``ctest``,
-follow these steps:
+As STOMMS is under continuous development, we will keep adding new test cases as we move forward. 
+The testing flags available are:
+
+  1. ``ENABLE_TESTING``: For overall testing. It includes unit tests, and STOMMS regression tests for both tokamaks and stellarator cases.
+  2. ``ENABLE_TOMMS_INPUT_TESTING``: To test ``stomms_meshgen`` agaisnt TOMMS legacy input files for back compatibility. 
 
 .. code-block:: bash
 
