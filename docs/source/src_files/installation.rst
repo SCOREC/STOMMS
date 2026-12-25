@@ -130,9 +130,10 @@ As STOMMS is under continuous development, we will keep adding new test cases as
 The testing flags available are:
 
   1. ``ENABLE_TESTING``: For overall testing. It includes unit tests, and STOMMS regression tests for both tokamaks and stellarator cases.
-  2. ``ENABLE_TOMMS_INPUT_TESTING``: To test ``stomms_meshgen`` agaisnt TOMMS legacy input files for back compatibility. 
+  2. ``ENABLE_TOMMS_INPUT_TESTING``: To test ``stomms_meshgen`` agaisnt TOMMS legacy input files for backward compatibility. 
 
 .. code-block:: bash
 
   - set DENABLE_TESTING=ON in config files.
+  - set DENABLE_TOMMS_INPUT_TESTING=ON in config files if desired.
   - In STOMMS/build, run ctest

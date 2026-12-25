@@ -1,7 +1,10 @@
 Input Parameters
 ================
 
-To run ``stomms_meshgen`` to create a mesh from magnetic field information, all the inputs need to be provided in a file called ``mesh_input``. STOMMS is compatible with thelegacy TOMMS input files ``xgc_meshin``. The details of TOMMS input files can be found at https://github.com/SCOREC/Fusion_Public/wiki/List-of-input-parametershttps://github.com/SCOREC/Fusion_Public/wiki/List-of-input-parameters. An example ``mesh_input`` is presented at the end of the page for the reference. See :ref:`Sample Input File`. The input parameters are briefly discussed in this section.
+To run ``stomms_meshgen`` to create a mesh from magnetic field information, all the inputs need to be provided in a file called ``mesh_input``. STOMMS is compatible with thelegacy TOMMS input files ``xgc_meshin``. The details of TOMMS input files can be found at: 
+https://github.com/SCOREC/Fusion_Public/wiki/List-of-input-parameters. 
+
+An example ``mesh_input`` is presented at the end of the page for the reference. See :ref:`Sample Input File`. The input parameters are briefly discussed in this section.
 
 Parameters
 ----------
